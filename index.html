@@ -146,7 +146,7 @@ textarea::placeholder{color:#7C8F86}
       const data=await res.json().catch(function(){return {};});
       if(!res.ok || data.success===false || data.success==='false') throw new Error(data.message||'Request failed');
       form.reset();
-      window.location.href='confirmed.html';
+      window.location.href='confirmed.html?spots='+encodeURIComponent(n);
       return;
       show('Thank you, '+who.split(/\s+/)[0]+'! Your '+(n==='1'?'spot is':n+' spots are')+' saved. We’ll be in touch on WhatsApp with the details.');
     }catch(err){
