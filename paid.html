@@ -115,9 +115,12 @@ input[type=file]{padding:10px;cursor:pointer;background:#FFFFFF}
   const form=document.getElementById('waform');
   const pname=document.getElementById('pname'), pspots=document.getElementById('pspots');
   let booking={};
-  try{booking=JSON.parse(sessionStorage.getItem('sidetalkBooking')||'{}')||{};}catch(_){}
+  try{booking=JSON.parse(sessionStorage.getItem('sidetalkBooking')||'null')||{};}catch(_){}
+  if(!booking.name){try{const saved=JSON.parse(localStorage.getItem('sidetalkBooking')||'null');if(saved&&Date.now()-(saved.at||0)<14*24*3600*1000)booking=saved;}catch(_){}}
+  const urlSpots=new URLSearchParams(location.search).get('spots');
+  const chosen=['1','2','3','4'].includes(urlSpots)?urlSpots:String(booking.spots||'');
   if(booking.name)pname.value=booking.name;
-  if(['1','2','3','4'].includes(String(booking.spots)))pspots.value=String(booking.spots);
+  if(['1','2','3','4'].includes(chosen))pspots.value=chosen;
   form.addEventListener('submit',function(e){
     e.preventDefault();
     pname.setCustomValidity(pname.value.trim()?'':'Please enter your full name.');
