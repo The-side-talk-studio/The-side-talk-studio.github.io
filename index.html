@@ -102,6 +102,25 @@ textarea::placeholder{color:#7C8F86}
   const buttonHTML=button.innerHTML;
   const result=document.getElementById('result');
   let sending=false;
+  /* ── Registration limit (shared counter; stores only a number) ── */
+  const LIMIT=27;
+  const COUNTER='https://abacus.jasoncameron.dev';
+  const COUNTER_PATH='/sidetalkstudio-330c2b07/registrations';
+  function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,r){setTimeout(function(){r(new Error('timeout'));},ms);})]);}
+  async function getCount(){
+    try{const r=await withTimeout(fetch(COUNTER+'/get'+COUNTER_PATH,{cache:'no-store'}),6000);const d=await r.json();return typeof d.value==='number'?d.value:null;}catch(_){return null;}
+  }
+  async function addOne(){
+    try{await withTimeout(fetch(COUNTER+'/hit'+COUNTER_PATH,{cache:'no-store'}),6000);}catch(_){}
+  }
+  function closeForm(){
+    const card=form.closest('.form');
+    card.innerHTML='';
+    const h=document.createElement('h2');h.className='formtitle';h.textContent='Registration is full.';
+    const p=document.createElement('p');p.className='intro';p.textContent='All 27 places for this workshop have been taken. Thank you for your interest!';
+    card.append(h,p);
+  }
+  getCount().then(function(c){if(c!==null&&c>=LIMIT)closeForm();});
   function validate(){
     name.setCustomValidity(name.value.trim()?'':'Please enter your full name.');
     instagram.setCustomValidity(instagram.value.trim()?'':'Please add your Instagram account link.');
@@ -137,6 +156,8 @@ textarea::placeholder{color:#7C8F86}
       _template:'table'
     };
     sending=true;button.disabled=true;button.textContent='Sending…';
+    const current=await getCount();
+    if(current!==null&&current>=LIMIT){closeForm();return;}
     try{
       const res=await fetch('https://formsubmit.co/ajax/'+encodeURIComponent(MAIN_EMAIL),{
         method:'POST',
@@ -145,6 +166,7 @@ textarea::placeholder{color:#7C8F86}
       });
       const data=await res.json().catch(function(){return {};});
       if(!res.ok || data.success===false || data.success==='false') throw new Error(data.message||'Request failed');
+      await addOne();
       try{sessionStorage.setItem('sidetalkBooking',JSON.stringify({name:payload['Name'],email:payload['Email'],whatsapp:payload['WhatsApp'],spots:n}));}catch(_){}
       form.reset();
       window.location.href='confirmed.html?spots='+encodeURIComponent(n);
