@@ -145,6 +145,7 @@ textarea::placeholder{color:#7C8F86}
       });
       const data=await res.json().catch(function(){return {};});
       if(!res.ok || data.success===false || data.success==='false') throw new Error(data.message||'Request failed');
+      try{sessionStorage.setItem('sidetalkBooking',JSON.stringify({name:payload['Name'],email:payload['Email'],whatsapp:payload['WhatsApp'],spots:n}));}catch(_){}
       form.reset();
       window.location.href='confirmed.html?spots='+encodeURIComponent(n);
       return;
