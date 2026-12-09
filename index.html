@@ -103,7 +103,7 @@ textarea::placeholder{color:#7C8F86}
   const result=document.getElementById('result');
   let sending=false;
   /* ── Registration limit (shared counter; stores only a number) ── */
-  const LIMIT=27;
+  const LIMIT=29;
   const COUNTER='https://abacus.jasoncameron.dev';
   const COUNTER_PATH='/sidetalkstudio-330c2b07/registrations';
   function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,r){setTimeout(function(){r(new Error('timeout'));},ms);})]);}
@@ -117,7 +117,7 @@ textarea::placeholder{color:#7C8F86}
     const card=form.closest('.form');
     card.innerHTML='';
     const h=document.createElement('h2');h.className='formtitle';h.textContent='Registration is full.';
-    const p=document.createElement('p');p.className='intro';p.textContent='All 27 places for this workshop have been taken. Thank you for your interest!';
+    const p=document.createElement('p');p.className='intro';p.textContent='All 29 places for this workshop have been taken. Thank you for your interest!';
     card.append(h,p);
   }
   getCount().then(function(c){if(c!==null&&c>=LIMIT)closeForm();});
