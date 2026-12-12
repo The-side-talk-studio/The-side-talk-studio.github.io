@@ -103,7 +103,7 @@ textarea::placeholder{color:#7C8F86}
   const result=document.getElementById('result');
   let sending=false;
   /* ── Registration limit (shared counter; stores only a number) ── */
-  const LIMIT=27;
+  const LIMIT=Infinity; // no limit: every registration is still counted
   const COUNTER='https://abacus.jasoncameron.dev';
   const COUNTER_PATH='/sidetalkstudio-330c2b07/registrations';
   function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,r){setTimeout(function(){r(new Error('timeout'));},ms);})]);}
