@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SideTalk Studio — Workshop Registration</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="prefetch" href="confirmed.html"><title>SideTalk Studio — Workshop Registration</title><style>
 :root{--paper:#10382D;--ink:#332b24;--wine:#632b38;--line:#000000;--sage:#77806b}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,sans-serif}header{display:flex;align-items:center;justify-content:space-between;padding:24px 5%;border-bottom:2px solid var(--line)}.logo{font:700 29px/.8 Georgia,serif;letter-spacing:-2px;color:var(--wine)}.logo small{display:block;font:9px Arial,sans-serif;letter-spacing:4px;margin:8px 0 0 3px}.tag,.eyebrow{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase}.tag{color:var(--wine)}main{max-width:1100px;margin:auto;padding:56px 5% 42px;display:grid;grid-template-columns:1fr 1fr;gap:65px}h1{font:400 clamp(47px,6vw,78px)/.94 Georgia,serif;letter-spacing:-3px;color:var(--wine);margin:16px 0 23px}h1 em{font-weight:400}p{font-size:14px;line-height:1.7;max-width:390px}.event{margin-top:36px;border:2px solid var(--line);display:flex;align-items:center;gap:19px;padding:15px}.mosaic{flex:none;width:86px;height:100px;background:#e5d7bb;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);gap:3px;padding:5px;transform:rotate(-3deg)}.mosaic i{background:var(--wine);border-radius:2px 4px 1px 3px}.mosaic i:nth-child(3n+1){background:#a87d5f}.mosaic i:nth-child(4n+2){background:#7e8b75}.mosaic i:nth-child(5n){background:#d3ae66}.mosaic i:nth-child(7n){background:#e8e1ce}.event h2{font:400 24px/1.1 Georgia,serif;margin:7px 0;color:var(--wine)}.event p{font-size:12px;line-height:1.5;margin:0}.form{border:2px solid var(--line);padding:30px;background:#fcf9f2}h2.formtitle{font:400 31px Georgia,serif;color:var(--wine);margin:0 0 5px}.intro{font-size:13px;margin:0 0 24px;color:#6c6257}label{display:block;font-size:12px;font-weight:600;margin:16px 0 7px}input,select{width:100%;font:inherit;font-size:14px;color:var(--ink);background:transparent;border:2px solid var(--line);border-radius:0;padding:12px;min-height:44px}input:focus,select:focus{outline:2px solid var(--sage);outline-offset:1px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}button{width:100%;border:0;background:#000000;color:#fff9ef;padding:15px;margin-top:22px;font:600 13px Arial,sans-serif;cursor:pointer}button:hover{background:#222222}.note{font-size:11px;line-height:1.5;color:#74695e;margin:12px 0 0}.result{font-size:13px;line-height:1.6;padding:12px;border:1px solid var(--sage);margin-top:15px}.result[hidden]{display:none}footer{border-top:2px solid var(--line);padding:22px 5%;display:flex;justify-content:space-between;gap:12px;font-size:11px;color:var(--ink)}footer em{font:italic 16px Georgia,serif;color:var(--wine)}@media(max-width:720px){main{grid-template-columns:1fr;gap:30px;padding-top:32px}.form{padding:23px}.tag{font-size:9px}footer{flex-wrap:wrap}}@media(max-width:350px){.pair{grid-template-columns:1fr}}
 
 /* Emerald theme; original wordmark extracted from supplied artwork. */
@@ -134,6 +134,8 @@ textarea::placeholder{color:#7C8F86}
     result.focus({preventScroll:true});
     result.scrollIntoView({block:'nearest',behavior:'smooth'});
   }
+  /* If someone taps Back from the payment page, re-enable the button. */
+  window.addEventListener('pageshow',function(){sending=false;button.disabled=false;button.innerHTML=buttonHTML;});
   form.addEventListener('input',function(){validate();if(!sending)result.hidden=true;});
   form.addEventListener('change',function(){if(!sending)result.hidden=true;});
   form.addEventListener('submit',async function(e){
@@ -155,30 +157,21 @@ textarea::placeholder{color:#7C8F86}
       _cc:CC_EMAIL,
       _template:'table'
     };
-    sending=true;button.disabled=true;button.textContent='Sending…';
-    const current=await getCount();
-    if(current!==null&&current>=LIMIT){closeForm();return;}
+    sending=true;button.disabled=true;button.textContent='Taking you to payment…';
+    /* Send the registration in the background (keepalive survives the page change)
+       and go straight to the payment page, so nobody waits on slow email/counter services. */
+    const body=new URLSearchParams(payload);
+    const url='https://formsubmit.co/ajax/'+encodeURIComponent(MAIN_EMAIL);
     try{
-      const res=await fetch('https://formsubmit.co/ajax/'+encodeURIComponent(MAIN_EMAIL),{
-        method:'POST',
-        headers:{'Content-Type':'application/json','Accept':'application/json'},
-        body:JSON.stringify(payload)
-      });
-      const data=await res.json().catch(function(){return {};});
-      if(!res.ok || data.success===false || data.success==='false') throw new Error(data.message||'Request failed');
-      await addOne();
-      const booking=JSON.stringify({name:payload['Name'],spots:n,at:Date.now()});
-      try{sessionStorage.setItem('sidetalkBooking',booking);}catch(_){}
-      try{localStorage.setItem('sidetalkBooking',booking);}catch(_){}
-      form.reset();
-      window.location.href='confirmed.html?spots='+encodeURIComponent(n);
-      return;
-      show('Thank you, '+who.split(/\s+/)[0]+'! Your '+(n==='1'?'spot is':n+' spots are')+' saved. We’ll be in touch on WhatsApp with the details.');
-    }catch(err){
-      show('Sorry, something went wrong and your registration wasn’t sent. Please check your connection and try again.',true);
-    }finally{
-      sending=false;button.disabled=false;button.innerHTML=buttonHTML;
+      fetch(url,{method:'POST',headers:{'Accept':'application/json'},body:body,keepalive:true,mode:'cors'}).catch(function(){});
+    }catch(_){
+      try{navigator.sendBeacon(url,body);}catch(__){}
     }
+    try{fetch(COUNTER+'/hit'+COUNTER_PATH,{cache:'no-store',keepalive:true}).catch(function(){});}catch(_){}
+    const booking=JSON.stringify({name:payload['Name'],spots:n,at:Date.now()});
+    try{sessionStorage.setItem('sidetalkBooking',booking);}catch(_){}
+    try{localStorage.setItem('sidetalkBooking',booking);}catch(_){}
+    window.location.href='confirmed.html?spots='+encodeURIComponent(n);
   });
 })();
 </script></body></html>
